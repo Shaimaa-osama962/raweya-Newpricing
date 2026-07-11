@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="html-root">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>حاسبة تسعير القطع</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f5f5f0; color: #1a1a1a; padding: 2rem 1rem; }
+  .container { max-width: 720px; margin: 0 auto; }
+  .top-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 12px; }
+  h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #888; }
+  .lang-toggle { display: flex; border: 0.5px solid #ddd; border-radius: 8px; overflow: hidden; background: #fff; }
+  .lang-toggle button { border: none; background: transparent; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #888; font-family: inherit; }
+  .lang-toggle button.active { background: #1a1a1a; color: #fff; font-weight: 500; }
+  .item-card { background: #fff; border: 0.5px solid #e0e0d8; border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; }
+  .item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+  .item-head input { font-size: 16px; font-weight: 500; border: none; background: transparent; color: #1a1a1a; font-family: inherit; width: 100%; padding: 4px 0; }
+  [dir="ltr"] .item-head input { text-align: left; }
+  .item-head input:focus { outline: none; border-bottom: 0.5px solid #999; }
+  .del-btn { background: transparent; border: none; color: #aaa; cursor: pointer; font-size: 18px; padding: 4px 8px; line-height: 1; flex-shrink: 0; }
+  .del-btn:hover { color: #a32d2d; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: #888; font-weight: 500; }
+  .field input { background: #f5f5f0; border: 0.5px solid #ddd; border-radius: 8px; padding: 8px 10px; font-size: 14px; color: #1a1a1a; width: 100%; font-family: inherit; text-align: center; }
+  .field input:focus { outline: none; border-color: #999; background: #fff; }
+  .divider { height: .5px; background: #e8e8e0; margin: .9rem 0; }
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
+  .res-card { background: #f5f5f0; border-radius: 8px; padding: .6rem .75rem; }
+  .res-card.green { background: #eaf3de; }
+  .res-card.blue  { background: #e6f1fb; }
+  .res-card.amber { background: #faeeda; }
+  .res-label { font-size: 10px; color: #888; margin-bottom: 3px; }
+  .res-card.green .res-label { color: #3b6d11; }
+  .res-card.blue  .res-label { color: #185fa5; }
+  .res-card.amber .res-label { color: #854f0b; }
+  .res-val { font-size: 16px; font-weight: 500; color: #1a1a1a; }
+  .res-card.green .res-val { color: #3b6d11; }
+  .res-card.blue  .res-val { color: #185fa5; }
+  .res-card.amber .res-val { color: #854f0b; }
+  .profit-neg .res-val { color: #a32d2d !important; }
+  .add-btn { background: transparent; border: 0.5px solid #ccc; border-radius: 8px; padding: 10px 18px; font-size: 13px; color: #1a1a1a; cursor: pointer; width: 100%; font-family: inherit; margin-bottom: 1rem; }
+  .add-btn:hover { background: #fff; }
+  .total-bar { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1rem 1.25rem; margin-top: .5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .total-item { text-align: center; }
+  .total-item .tl { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .total-item .tv { font-size: 18px; font-weight: 500; color: #1a1a1a; }
+  .total-item .tv.g { color: #3b6d11; }
+  .total-item .tv.r { color: #a32d2d; }
+  @media(max-width:480px){ .row,.row3{ grid-template-columns:1fr 1fr; } .total-bar{ justify-content:center; } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="top-row">
+    <div>
+      <h1 data-i18n="title">حاسبة تسعير القطع</h1>
+      <div class="subtitle" data-i18n="subtitle">براند الموديست وير — مصر</div>
+    </div>
+    <div class="lang-toggle">
+      <button id="btn-ar" onclick="setLang('ar')">عربي</button>
+      <button id="btn-en" onclick="setLang('en')">English</button>
+    </div>
+  </div>
+
+  <div id="items-container"></div>
+
+  <button class="add-btn" onclick="addRow()" data-i18n="btn-add">+ أضف قطعة</button>
+
+  <div class="total-bar">
+    <div class="total-item"><div class="tl" data-i18n="t-rev-label">إجمالي الإيرادات</div><div class="tv" id="t-rev">—</div></div>
+    <div class="total-item"><div class="tl" data-i18n="t-cost-label">إجمالي التكاليف</div><div class="tv r" id="t-cost">—</div></div>
+    <div class="total-item"><div class="tl" data-i18n="t-mktg-label">إجمالي التسويق</div><div class="tv" id="t-mktg">—</div></div>
+    <div class="total-item"><div class="tl" data-i18n="t-net-label">صافي الربح الكلي</div><div class="tv g" id="t-net">—</div></div>
+    <div class="total-item"><div class="tl" data-i18n="t-margin-label">هامش الربح الصافي</div><div class="tv g" id="t-margin">—</div></div>
+  </div>
+</div>
+
+<script>
+const i18n = {
+  ar: {
+    "title": "حاسبة تسعير القطع",
+    "subtitle": "براند الموديست وير — مصر",
+    "lbl-cost": "تكلفة القطعة",
+    "lbl-opex": "تكلفة تشغيلية",
+    "lbl-qty": "عدد القطع",
+    "lbl-pp": "نسبة الربح %",
+    "lbl-mktg": "تسويق %",
+    "lbl-disc": "خصم %",
+    "r-sell-label": "سعر البيع",
+    "r-mktgval-label": "قيمة التسويق",
+    "r-profit-label": "ربح القطعة",
+    "r-margin-label": "نسبة الربح",
+    "r-discprice-label": "سعر بعد الخصم",
+    "r-discprofit-label": "ربح بعد الخصم",
+    "r-totalrev-label": "توتال البيع",
+    "r-totalmktg-label": "توتال التسويق",
+    "r-total-label": "توتال الربح",
+    "btn-add": "+ أضف قطعة",
+    "t-rev-label": "إجمالي الإيرادات",
+    "t-cost-label": "إجمالي التكاليف",
+    "t-mktg-label": "إجمالي التسويق",
+    "t-net-label": "صافي الربح الكلي",
+    "t-margin-label": "هامش الربح الصافي",
+    "currency": "ج",
+    "new-item": "قطعة جديدة"
+  },
+  en: {
+    "title": "Pricing calculator",
+    "subtitle": "Modest wear brand — Egypt",
+    "lbl-cost": "Item cost",
+    "lbl-opex": "Operating cost",
+    "lbl-qty": "Quantity",
+    "lbl-pp": "Profit %",
+    "lbl-mktg": "Marketing %",
+    "lbl-disc": "Discount %",
+    "r-sell-label": "Sell price",
+    "r-mktgval-label": "Marketing value",
+    "r-profit-label": "Item profit",
+    "r-margin-label": "Profit %",
+    "r-discprice-label": "Price after discount",
+    "r-discprofit-label": "Profit after discount",
+    "r-totalrev-label": "Total revenue",
+    "r-totalmktg-label": "Total marketing",
+    "r-total-label": "Total profit",
+    "btn-add": "+ Add item",
+    "t-rev-label": "Total revenue",
+    "t-cost-label": "Total costs",
+    "t-mktg-label": "Total marketing",
+    "t-net-label": "Total net profit",
+    "t-margin-label": "Net profit margin",
+    "currency": "EGP",
+    "new-item": "New item"
+  }
+};
+
+let lang = 'ar';
+
+const defaultRows = [
+  { id: 1, name: '', cost: '', opex: '', qty: '', pp: '', mp: '', dp: '' }
+];
+
+function loadSaved(){
+  try {
+    const s = localStorage.getItem('rawaya-rows');
+    return s ? JSON.parse(s) : defaultRows;
+  } catch(e){ return defaultRows; }
+}
+function saveData(){
+  try { localStorage.setItem('rawaya-rows', JSON.stringify(rows)); } catch(e){}
+}
+
+let rows = loadSaved();
+let nextId = rows.length ? Math.max(...rows.map(r=>r.id)) + 1 : 1;
+
+function fmt(n){ return Math.round(n).toLocaleString('en-US'); }
+function parseNum(v){ return +(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0)||0; }
+
+function setLang(l){
+  lang = l;
+  const html = document.getElementById('html-root');
+  html.lang = l;
+  html.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.title = i18n[l].title;
+  document.getElementById('btn-ar').classList.toggle('active', l === 'ar');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.getAttribute('data-i18n');
+    if (i18n[l][key]) el.textContent = i18n[l][key];
+  });
+  calc();
+}
+
+function addRow(){
+  rows.push({ id: nextId++, name: i18n[lang]['new-item'], cost: '', opex: '', qty: '', pp: '', mp: '', dp: '' });
+  saveData();
+  renderCards();
+  calcAll();
+}
+function delRow(id){
+  rows = rows.filter(r => r.id !== id);
+  saveData();
+  renderCards();
+  calcAll();
+}
+function updateRow(id, field, val){
+  const r = rows.find(x => x.id === id);
+  if (r) r[field] = val;
+  saveData();
+  calcAll();
+}
+
+function renderCards(){
+  const t = i18n[lang];
+  const container = document.getElementById('items-container');
+  container.innerHTML = rows.map(r => `<div class="item-card" id="card-${r.id}">
+      <div class="item-head">
+        <input type="text" value="${r.name}" oninput="updateRow(${r.id},'name',this.value)" />
+        <button class="del-btn" onclick="delRow(${r.id})">×</button>
+      </div>
+      <div class="row">
+        <div class="field"><label>${t['lbl-cost']}</label><input type="text" inputmode="decimal" placeholder="0" value="${r.cost}" oninput="updateRow(${r.id},'cost',this.value)" /></div>
+        <div class="field"><label>${t['lbl-opex']}</label><input type="text" inputmode="decimal" placeholder="0" value="${r.opex}" oninput="updateRow(${r.id},'opex',this.value)" /></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label>${t['lbl-qty']}</label><input type="text" inputmode="decimal" placeholder="0" value="${r.qty}" oninput="updateRow(${r.id},'qty',this.value)" /></div>
+        <div class="field"><label>${t['lbl-pp']}</label><input type="text" inputmode="decimal" placeholder="×2.5" value="${r.pp}" oninput="updateRow(${r.id},'pp',this.value)" /></div>
+        <div class="field"><label>${t['lbl-mktg']}</label><input type="text" inputmode="decimal" placeholder="0" value="${r.mp}" oninput="updateRow(${r.id},'mp',this.value)" /></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>${t['lbl-disc']}</label><input type="text" inputmode="decimal" placeholder="0" value="${r.dp}" oninput="updateRow(${r.id},'dp',this.value)" /></div>
+      </div>
+      <div class="divider"></div>
+      <div class="results" id="res-${r.id}">
+        <div class="res-card"><div class="res-label" data-i18n="r-sell-label">${t['r-sell-label']}</div><div class="res-val" id="rv-sell-${r.id}">—</div></div>
+        <div class="res-card blue"><div class="res-label" data-i18n="r-mktgval-label">${t['r-mktgval-label']}</div><div class="res-val" id="rv-mktg-${r.id}">—</div></div>
+        <div class="res-card green" id="rc-profit-${r.id}"><div class="res-label" data-i18n="r-profit-label">${t['r-profit-label']}</div><div class="res-val" id="rv-profit-${r.id}">—</div></div>
+        <div class="res-card green" id="rc-margin-${r.id}"><div class="res-label" data-i18n="r-margin-label">${t['r-margin-label']}</div><div class="res-val" id="rv-margin-${r.id}">—</div></div>
+        <div class="res-card amber"><div class="res-label" data-i18n="r-discprice-label">${t['r-discprice-label']}</div><div class="res-val" id="rv-disc-${r.id}">—</div></div>
+        <div class="res-card amber" id="rc-discprofit-${r.id}"><div class="res-label" data-i18n="r-discprofit-label">${t['r-discprofit-label']}</div><div class="res-val" id="rv-discprofit-${r.id}">—</div></div>
+        <div class="res-card" id="rc-totalrev-${r.id}"><div class="res-label" data-i18n="r-totalrev-label">${t['r-totalrev-label']}</div><div class="res-val" id="rv-totalrev-${r.id}">—</div></div>
+        <div class="res-card blue" id="rc-totalmktg-${r.id}"><div class="res-label" data-i18n="r-totalmktg-label">${t['r-totalmktg-label']}</div><div class="res-val" id="rv-totalmktg-${r.id}">—</div></div>
+        <div class="res-card green" id="rc-total-${r.id}"><div class="res-label" data-i18n="r-total-label">${t['r-total-label']}</div><div class="res-val" id="rv-total-${r.id}">—</div></div>
+      </div>
+    </div>`).join('');
+}
+
+function calcAll(){
+  const t = i18n[lang];
+  let grandRev = 0, grandCost = 0, grandMktg = 0, grandNet = 0;
+
+  rows.forEach(r => {
+    const cost = parseNum(r.cost);
+    const opex = parseNum(r.opex);
+    const qty  = parseNum(r.qty);
+    const pp   = parseNum(r.pp);
+    const mp   = parseNum(r.mp);
+    const dp   = parseNum(r.dp);
+
+    const denom = 1 - (pp / 100) - (mp / 100);
+    const sellPrice = (pp > 0 && denom > 0)
+      ? (cost + opex) / denom
+      : (cost + opex) * 2.5;
+    const mktgVal     = sellPrice * (mp / 100);
+    const profitVal   = sellPrice - (cost + mktgVal + opex);
+    const profitPct   = sellPrice > 0 ? (profitVal / sellPrice * 100) : 0;
+    const discPrice   = sellPrice * (1 - dp / 100);
+    const discMktg    = discPrice * (mp / 100);
+    const discProfit  = discPrice - (cost + discMktg + opex);
+    const totalRev    = Math.round(sellPrice) * qty;
+    const totalMktg   = Math.round(mktgVal) * qty;
+    const totalProfit = Math.round(profitVal) * qty;
+
+    grandRev  += sellPrice * qty;
+    grandCost += (cost + opex) * qty;
+    grandMktg += mktgVal * qty;
+    grandNet  += totalProfit;
+
+    const g = id => document.getElementById(id);
+    if (!g('rv-sell-'+r.id)) return;
+
+    g('rv-sell-'+r.id).textContent      = fmt(sellPrice)+' '+t.currency;
+    g('rv-mktg-'+r.id).textContent      = fmt(mktgVal)+' '+t.currency;
+    g('rv-profit-'+r.id).textContent    = fmt(profitVal)+' '+t.currency;
+    g('rv-margin-'+r.id).textContent    = profitPct.toFixed(1)+'%';
+    g('rv-disc-'+r.id).textContent      = dp > 0 ? fmt(discPrice)+' '+t.currency : '—';
+    g('rv-discprofit-'+r.id).textContent= dp > 0 ? fmt(discProfit)+' '+t.currency : '—';
+    g('rv-totalrev-'+r.id).textContent   = fmt(totalRev)+' '+t.currency;
+    g('rv-totalmktg-'+r.id).textContent  = fmt(totalMktg)+' '+t.currency;
+    g('rv-total-'+r.id).textContent     = fmt(totalProfit)+' '+t.currency;
+
+    g('rc-profit-'+r.id).className      = 'res-card green'+(profitVal<0?' profit-neg':'');
+    g('rc-margin-'+r.id).className      = 'res-card green'+(profitVal<0?' profit-neg':'');
+    g('rc-discprofit-'+r.id).className  = 'res-card amber'+(discProfit<0?' profit-neg':'');
+    g('rc-total-'+r.id).className       = 'res-card green'+(totalProfit<0?' profit-neg':'');
+  });
+
+  const margin = grandRev > 0 ? (grandNet / grandRev * 100) : 0;
+  document.getElementById('t-rev').textContent  = fmt(grandRev)+' '+t.currency;
+  document.getElementById('t-cost').textContent = fmt(grandCost)+' '+t.currency;
+  document.getElementById('t-mktg').textContent = fmt(grandMktg)+' '+t.currency;
+  const netEl = document.getElementById('t-net');
+  netEl.textContent = fmt(grandNet)+' '+t.currency;
+  netEl.className = 'tv '+(grandNet >= 0 ? 'g' : 'r');
+  document.getElementById('t-margin').textContent = margin.toFixed(1)+'%';
+}
+
+function calc(){ renderCards(); calcAll(); }
+
+setLang('ar');
+</script>
+</body>
+</html>
